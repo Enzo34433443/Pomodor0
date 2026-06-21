@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pomodoro+</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0c0c10;
+  --s1: #141418;
+  --s2: #1c1c22;
+  --s3: #242430;
+  --br: rgba(255,255,255,0.07);
+  --accent: #8b7cf8;
+  --accent-soft: rgba(139,124,248,0.15);
+  --t1: #f0f0f8;
+  --t2: #8888a0;
+  --t3: #555568;
+  --red: #f03;
+  --font: 'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+html, body { height: 100%; background: var(--bg); color: var(--t1); font-family: var(--font); }
+body { display: flex; flex-direction: column; min-height: 100vh; }
+::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-thumb { background: var(--s3); border-radius: 2px; }
+
+nav {
+  display: flex; align-items: center; padding: 18px 28px;
+  border-bottom: 1px solid var(--br); gap: 12px;
+}
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: linear-gradient(135deg, #8b7cf8, #c084fc);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; flex-shrink: 0;
+}
+.logo-text { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.3px; }
+.logo-text span { color: var(--accent); }
+.nav-tabs { display: flex; gap: 2px; margin-left: auto; background: var(--s2); border-radius: 10px; padding: 3px; }
+.ntab {
+  padding: 6px 18px; border-radius: 8px; border: none; background: transparent;
+  color: var(--t2); font-size: 0.82rem; font-weight: 500; cursor: pointer; transition: all 0.18s;
+}
+.ntab.on { background: var(--s3); color: var(--t1); box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+
+.view { display: none; flex: 1; padding: 28px; max-width: 680px; margin: 0 auto; width: 100%; }
+.view.on { display: block; }
+#vt { display: none; flex-direction: column; align-items: center; padding: 32px 28px; width: 100%; }
+#vt.on { display: flex; }
+
+.sec { margin-bottom: 20px; }
+.sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.sec-title { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--t3); }
+
+.row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; border-radius: 10px;
+  background: var(--s1); border: 1px solid var(--br);
+  margin-bottom: 6px; transition: border-color 0.15s;
+}
+.row:hover { border-color: rgba(255,255,255,0.12); }
+.row-main { flex: 1; min-width: 0; }
+.row-name { font-size: 0.9rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-sub { font-size: 0.75rem; color: var(--t2); margin-top: 2px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: none; border-radius: 9px; cursor: pointer; font-family: var(--font);
+  font-weight: 600; transition: all 0.15s; white-space: nowrap;
+}
+.btn-accent { background: var(--accent); color: #fff; padding: 9px 18px; font-size: 0.85rem; }
+.btn-accent:hover { background: #9d8ffb; transform: translateY(-1px); }
+.btn-soft { background: var(--s2); color: var(--t1); padding: 7px 14px; font-size: 0.82rem; border: 1px solid var(--br); }
+.btn-soft:hover { border-color: rgba(255,255,255,0.15); background: var(--s3); }
+.btn-del { background: transparent; color: var(--t3); padding: 6px; font-size: 0.85rem; border-radius: 7px; }
+.btn-del:hover { background: rgba(240,0,51,0.12); color: var(--red); }
+
+.form-strip {
+  display: flex; gap: 8px; align-items: flex-end;
+  background: var(--s1); border: 1px solid var(--br);
+  border-radius: 11px; padding: 14px; margin-top: 8px; flex-wrap: wrap;
+}
+.fld { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 120px; }
+.fld label { font-size: 0.72rem; color: var(--t3); font-weight: 500; letter-spacing: 0.03em; }
+input[type=text], input[type=number], select {
+  background: var(--s2); border: 1px solid var(--br); border-radius: 8px;
+  color: var(--t1); font-family: var(--font); font-size: 0.88rem;
+  padding: 8px 11px; outline: none; transition: border-color 0.15s; width: 100%;
+}
+input:focus, select:focus { border-color: var(--accent); }
+select option { background: #1c1c22; }
+input[type=number] { width: 90px; }
+
+.upload-area {
+  border: 1.5px dashed var(--s3); border-radius: 11px;
+  padding: 22px; text-align: center; cursor: pointer;
+  transition: all 0.18s; margin-top: 8px;
+}
+.upload-area:hover { border-color: var(--accent); background: var(--accent-soft); }
+.upload-area .u-icon { font-size: 1.6rem; margin-bottom: 6px; }
+.upload-area p { font-size: 0.82rem; color: var(--t2); }
+input[type=file] { display: none; }
+
+.tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--s2); border: 1px solid var(--br);
+  border-radius: 6px; padding: 3px 8px; font-size: 0.75rem; color: var(--t2);
+}
+.tag-rm { background: none; border: none; color: var(--t3); cursor: pointer; font-size: 0.75rem; padding: 0 2px; }
+.tag-rm:hover { color: var(--red); }
+
+.preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+.pset {
+  background: var(--s1); border: 1.5px solid var(--br);
+  border-radius: 10px; padding: 10px 6px;
+  text-align: center; cursor: pointer; transition: all 0.15s;
+  font-size: 0.8rem; font-weight: 500; color: var(--t2);
+}
+.pset .pi { font-size: 1.3rem; display: block; margin-bottom: 4px; }
+.pset.on { border-color: var(--accent); background: var(--accent-soft); color: var(--t1); }
+.pset:hover:not(.on) { border-color: var(--s3); color: var(--t1); }
+
+.vol-row { display: flex; align-items: center; gap: 10px; }
+.vol-row label { font-size: 0.8rem; color: var(--t2); white-space: nowrap; flex-shrink: 0; }
+.vol-val { font-size: 0.78rem; color: var(--t3); min-width: 36px; text-align: right; }
+input[type=range] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+
+.t-label { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--t3); margin-bottom: 4px; }
+.t-name { font-size: 1.5rem; font-weight: 700; margin-bottom: 36px; letter-spacing: -0.5px; }
+
+.ring-wrap { position: relative; width: 240px; height: 240px; margin-bottom: 32px; }
+.ring-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring-svg circle { fill: none; stroke-linecap: round; }
+.rtrack { stroke: var(--s2); stroke-width: 12; }
+.rprog { stroke: var(--accent); stroke-width: 12; transition: stroke-dashoffset 1s linear; }
+.ring-inner {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.t-digits {
+  font-size: 3.4rem; font-weight: 700; letter-spacing: -3px;
+  font-variant-numeric: tabular-nums; line-height: 1;
+}
+.t-of { font-size: 0.72rem; color: var(--t3); margin-top: 5px; }
+
+.tcontrols { display: flex; gap: 14px; align-items: center; margin-bottom: 30px; }
+.cbtn {
+  border: none; cursor: pointer; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s; font-size: 1rem;
+}
+.cbtn-sm { width: 46px; height: 46px; background: var(--s2); color: var(--t2); }
+.cbtn-sm:hover { background: var(--s3); color: var(--t1); transform: scale(1.05); }
+.cbtn-lg {
+  width: 64px; height: 64px; font-size: 1.4rem;
+  background: linear-gradient(135deg, #8b7cf8, #c084fc);
+  color: #fff; box-shadow: 0 4px 20px rgba(139,124,248,0.4);
+}
+.cbtn-lg:hover { transform: scale(1.06); box-shadow: 0 6px 28px rgba(139,124,248,0.5); }
+
+.pips { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; margin-bottom: 24px; max-width: 400px; }
+.pip { height: 4px; flex: 1; min-width: 18px; border-radius: 2px; background: var(--s2); transition: background 0.3s; }
+
+.mbar {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--s1); border: 1px solid var(--br);
+  border-radius: 12px; padding: 14px 16px;
+  width: 100%; max-width: 400px;
+}
+.mbar-disc {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--s3); display: flex; align-items: center;
+  justify-content: center; font-size: 1.1rem; flex-shrink: 0;
+}
+.mbar-disc.spin { animation: rot 3s linear infinite; }
+@keyframes rot { to { transform: rotate(360deg); } }
+.mbar-info { flex: 1; min-width: 0; }
+.mbar-name { font-size: 0.85rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mbar-idx { font-size: 0.72rem; color: var(--t3); margin-top: 2px; }
+.mbar-vol { display: flex; align-items: center; gap: 6px; }
+.mbar-vol input { width: 64px; }
+
+#overlay {
+  display: none; position: fixed; inset: 0; z-index: 9999;
+  background: #180010; cursor: pointer;
+  flex-direction: column; align-items: center; justify-content: center;
+  animation: bgpulse 1.4s ease-in-out infinite;
+}
+@keyframes bgpulse { 0%,100%{background:#180010} 50%{background:#280018} }
+#overlay.on { display: flex; }
+.ov-tag { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.35); margin-bottom: 8px; }
+.ov-from { font-size: 0.95rem; color: rgba(255,255,255,0.5); margin-bottom: 16px; font-weight: 500; }
+.ov-arrow { font-size: 1.6rem; color: rgba(255,255,255,0.25); margin-bottom: 14px; }
+.ov-to { font-size: 2.2rem; font-weight: 700; color: #fff; }
+.ov-tap {
+  position: absolute; bottom: 48px;
+  font-size: 0.75rem; letter-spacing: 0.1em; color: rgba(255,255,255,0.3);
+  text-transform: uppercase; animation: fade 1.6s ease-in-out infinite;
+}
+@keyframes fade { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+.empty { text-align: center; padding: 28px; color: var(--t3); font-size: 0.84rem; }
+.empty span { display: block; font-size: 1.6rem; margin-bottom: 8px; }
+
+.hr { border: none; border-top: 1px solid var(--br); margin: 16px 0; }
+.mt { margin-top: 10px; }
+
+/* Inline edit form (phases) */
+.phase-edit-form {
+  background: var(--s2); border: 1px solid var(--accent);
+  border-radius: 11px; padding: 14px; margin-bottom: 6px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.phase-edit-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.color-swatch-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.color-swatch {
+  width: 20px; height: 20px; border-radius: 50%; cursor: pointer;
+  border: 2px solid transparent; transition: transform 0.12s, border-color 0.12s; flex-shrink: 0;
+}
+.color-swatch:hover { transform: scale(1.2); }
+.color-swatch.sel { border-color: #fff; transform: scale(1.25); }
+.edit-music-list {
+  max-height: 140px; overflow-y: auto;
+  background: var(--s1); border: 1px solid var(--br); border-radius: 8px; padding: 6px 0;
+}
+.edit-action-row { display: flex; gap: 6px; justify-content: flex-end; }
+.btn-save { background: var(--accent); color: #fff; padding: 7px 16px; font-size: 0.82rem; border-radius: 8px; }
+.btn-save:hover { background: #9d8ffb; }
+.btn-cancel { background: var(--s3); color: var(--t2); padding: 7px 14px; font-size: 0.82rem; border-radius: 8px; border: 1px solid var(--br); }
+.btn-cancel:hover { background: var(--s4); }
+
+/* Presets */
+.preset-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.preset-row-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 14px; border-radius: 10px;
+  background: var(--s1); border: 1px solid var(--br);
+  transition: border-color 0.15s;
+}
+.preset-row-item:hover { border-color: rgba(255,255,255,0.12); }
+.preset-row-item.active { border-color: var(--accent); background: var(--accent-soft); }
+.preset-info { flex: 1; min-width: 0; }
+.preset-name { font-size: 0.9rem; font-weight: 600; }
+.preset-meta { font-size: 0.73rem; color: var(--t2); margin-top: 2px; }
+.preset-actions { display: flex; gap: 4px; }
+.save-preset-row {
+  display: flex; gap: 8px; margin-top: 8px;
+}
+.save-preset-row input { flex: 1; }
+.active-badge {
+  font-size: 0.65rem; font-weight: 700; letter-spacing: 0.06em;
+  background: var(--accent); color: #fff; border-radius: 4px;
+  padding: 2px 6px; text-transform: uppercase; flex-shrink: 0;
+}
+
+/* Music checklist */
+.music-checklist {
+  max-height: 160px; overflow-y: auto;
+  background: var(--s2); border: 1px solid var(--br);
+  border-radius: 9px; padding: 4px;
+}
+.chk-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 7px; cursor: pointer;
+  transition: background 0.12s; user-select: none;
+}
+.chk-item:hover { background: var(--s3); }
+.chk-item.checked { background: var(--accent-soft); }
+.chk-item input[type=checkbox] {
+  width: 15px; height: 15px; accent-color: var(--accent);
+  cursor: pointer; flex-shrink: 0;
+  background: none; border: none; border-radius: 0; padding: 0;
+}
+.chk-name { font-size: 0.85rem; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chk-order {
+  font-size: 0.7rem; font-weight: 700; color: var(--accent);
+  background: var(--accent-soft); border-radius: 4px;
+  padding: 1px 6px; min-width: 20px; text-align: center;
+  display: none;
+}
+.chk-item.checked .chk-order { display: block; }
+
+/* Loading screen */
+#loading {
+  position: fixed; inset: 0; background: var(--bg); z-index: 99999;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+}
+#loading .spin-logo {
+  font-size: 2.2rem; animation: rot 1.2s linear infinite;
+}
+#loading p { font-size: 0.82rem; color: var(--t2); }
+#loading.hide { display: none; }
+</style>
+</head>
+<body>
+
+<!-- Loading screen shown while IndexedDB loads -->
+<div id="loading">
+  <div class="spin-logo">🍅</div>
+  <p>Carregando…</p>
+</div>
+
+<nav>
+  <div class="logo">
+    <div class="logo-icon">🍅</div>
+    <div class="logo-text">Pomodoro<span>+</span></div>
+  </div>
+  <div class="nav-tabs">
+    <button class="ntab on" onclick="gv('vc')">Configurar</button>
+    <button class="ntab" id="tab-go" onclick="goTimer()">▶ Iniciar</button>
+  </div>
+</nav>
+
+<!-- CONFIG -->
+<div class="view on" id="vc">
+
+  <!-- PRESETS -->
+  <div class="sec">
+    <div class="sec-head"><span class="sec-title">Predefinições</span></div>
+    <div class="preset-list" id="preset-list"></div>
+    <div class="save-preset-row">
+      <input type="text" id="preset-name-input" placeholder="Nome da predefinição…" maxlength="40">
+      <button class="btn btn-accent" onclick="savePreset()">Salvar atual</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><span class="sec-title">Sequência de Fases</span></div>
+    <div id="phase-list"></div>
+    <div class="form-strip">
+      <div class="fld" style="min-width:160px">
+        <label>Nome</label>
+        <input type="text" id="np-name" placeholder="ex: Estudo, Treino…" maxlength="30">
+      </div>
+      <div class="fld" style="flex:0">
+        <label>Minutos</label>
+        <input type="number" id="np-min" value="25" min="1" max="480">
+      </div>
+      <div class="fld" style="flex-basis:100%">
+        <label>Playlist <span id="np-tags-count" style="color:var(--t3);font-weight:400;text-transform:none;letter-spacing:0"></span></label>
+        <div id="np-checklist" class="music-checklist">
+          <span style="font-size:0.8rem;color:var(--t3);padding:8px 4px;display:block">Adicione músicas acima para selecionar aqui.</span>
+        </div>
+        <div id="np-tags" class="tag-row" style="margin-top:8px">
+          <span style="font-size:0.76rem;color:var(--t3)">Nenhuma música selecionada</span>
+        </div>
+      </div>
+      <button class="btn btn-accent" style="align-self:flex-end;width:100%" onclick="addPhase()">Adicionar fase</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><span class="sec-title">Músicas</span></div>
+    <div id="music-list"></div>
+    <div class="upload-area" onclick="document.getElementById('mu').click()">
+      <div class="u-icon">🎵</div>
+      <p>Clique para adicionar músicas<br><small style="color:var(--t3)">MP3 · WAV · OGG · FLAC · M4A</small></p>
+    </div>
+    <input type="file" id="mu" multiple accept="audio/*">
+  </div>
+
+  <div class="sec">
+    <div class="sec-head"><span class="sec-title">Alarme de Transição</span></div>
+    <p style="font-size:0.8rem;color:var(--t2);margin-bottom:12px">Toca ao fim de cada fase sem pausar a música. A tela fica vermelha até você tocar nela para continuar.</p>
+    <div class="preset-row">
+      <div class="pset on" data-p="0" onclick="selPreset(0)"><span class="pi">🔔</span>Bell</div>
+      <div class="pset" data-p="1" onclick="selPreset(1)"><span class="pi">📯</span>Horn</div>
+      <div class="pset" data-p="2" onclick="selPreset(2)"><span class="pi">🎯</span>Ping</div>
+      <div class="pset" data-p="3" onclick="selPreset(3)"><span class="pi">🔈</span>Beep</div>
+      <div class="pset" data-p="4" onclick="selPreset(4)"><span class="pi">🎵</span>Chime</div>
+      <div class="pset" data-p="5" onclick="selPreset(5)"><span class="pi">📂</span>Arquivo</div>
+    </div>
+    <div id="alarm-file-row" style="display:none;margin-bottom:12px">
+      <div class="upload-area" style="padding:12px" onclick="document.getElementById('au').click()">
+        <p id="af-name">Clique para escolher um arquivo de alarme</p>
+      </div>
+      <input type="file" id="au" accept="audio/*">
+    </div>
+    <hr class="hr">
+    <div class="vol-row">
+      <label>🔔 Volume alarme</label>
+      <input type="range" id="avol" min="0" max="100" value="70" oninput="avol=this.value/100;document.getElementById('avv').textContent=this.value+'%';saveSettings()">
+      <span class="vol-val" id="avv">70%</span>
+    </div>
+    <button class="btn btn-soft mt" onclick="doAlarm()">▶ Testar</button>
+  </div>
+
+</div>
+
+<!-- TIMER -->
+<div id="vt">
+  <div class="t-label">FASE ATUAL</div>
+  <div class="t-name" id="t-name">—</div>
+
+  <div class="ring-wrap">
+    <svg class="ring-svg" viewBox="0 0 240 240">
+      <circle class="rtrack" cx="120" cy="120" r="104"/>
+      <circle class="rprog" id="rarc" cx="120" cy="120" r="104" stroke-dasharray="653" stroke-dashoffset="0"/>
+    </svg>
+    <div class="ring-inner">
+      <div class="t-digits" id="tdig">00:00</div>
+      <div class="t-of" id="tof"></div>
+    </div>
+  </div>
+
+  <div class="tcontrols">
+    <button class="cbtn cbtn-sm" onclick="resetPhase()" title="Reiniciar fase">↺</button>
+    <button class="cbtn cbtn-lg" id="pbtn" onclick="togglePlay()">▶</button>
+    <button class="cbtn cbtn-sm" onclick="skipPhase()" title="Próxima fase">⏭</button>
+  </div>
+
+  <div class="pips" id="pips"></div>
+
+  <div id="session-resume-banner" style="display:none;
+    background:rgba(139,124,248,0.12);border:1px solid rgba(139,124,248,0.3);
+    border-radius:10px;padding:10px 16px;margin-bottom:16px;
+    font-size:0.82rem;color:var(--t2);text-align:center;width:100%;max-width:400px">
+    ⏸ Sessão pausada salva — retomando de onde você parou.
+  </div>
+
+  <div class="mbar">
+    <div class="mbar-disc" id="mdisc">🎵</div>
+    <div class="mbar-info">
+      <div class="mbar-name" id="mname">Sem música</div>
+      <div class="mbar-idx" id="midx">—</div>
+    </div>
+    <div class="mbar-vol">
+      <span style="font-size:0.85rem;color:var(--t3)">🎵</span>
+      <input type="range" id="mvol" min="0" max="100" value="80"
+             oninput="mvol=this.value/100;if(curAudio)curAudio.volume=mvol;saveSettings()">
+    </div>
+  </div>
+
+  <button onclick="endSession()" style="
+    margin-top:20px;background:transparent;border:1px solid var(--s4);
+    color:var(--t3);border-radius:9px;padding:9px 20px;
+    font-family:var(--font);font-size:0.8rem;font-weight:600;
+    cursor:pointer;transition:all 0.15s;letter-spacing:0.02em"
+    onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'"
+    onmouseout="this.style.borderColor='var(--s4)';this.style.color='var(--t3)'">
+    Encerrar sessão
+  </button>
+</div>
+
+<!-- Transition overlay -->
+<div id="overlay" onclick="doConfirm()">
+  <div class="ov-tag">Fase encerrada</div>
+  <div class="ov-from" id="ov-from"></div>
+  <div class="ov-arrow">↓</div>
+  <div class="ov-to" id="ov-to"></div>
+  <div class="ov-tap">Toque para continuar</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  PERSISTENCE — IndexedDB (audio blobs) + localStorage (settings)
+// ═══════════════════════════════════════════════════
+const DB_NAME = 'pomodb';
+const DB_VER  = 2;          // bumped to 2: added 'presets' store
+const STORE_MUSIC    = 'music';
+const STORE_ALARM    = 'alarmFile';
+const STORE_PRESETS  = 'presets';   // durable preset storage (IndexedDB)
+const LS_KEY = 'pomodoro-settings';
+const SS_KEY = 'pomodoro-session';
+
+let db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE_MUSIC))
+        d.createObjectStore(STORE_MUSIC, { keyPath: 'id' });
+      if (!d.objectStoreNames.contains(STORE_ALARM))
+        d.createObjectStore(STORE_ALARM, { keyPath: 'id' });
+      if (!d.objectStoreNames.contains(STORE_PRESETS))
+        d.createObjectStore(STORE_PRESETS, { keyPath: 'id' });
+    };
+    req.onsuccess = e => resolve(e.target.result);
+    req.onerror   = e => reject(e.target.error);
+  });
+}
+
+function dbPut(storeName, record) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).put(record).onsuccess = () => resolve();
+    tx.onerror = e => reject(e.target.error);
+  });
+}
+
+function dbDelete(storeName, key) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).delete(key).onsuccess = () => resolve();
+    tx.onerror = e => reject(e.target.error);
+  });
+}
+
+function dbGetAll(storeName) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).getAll();
+    req.onsuccess = e => resolve(e.target.result);
+    req.onerror   = e => reject(e.target.error);
+  });
+}
+
+function dbGet(storeName, key) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).get(key);
+    req.onsuccess = e => resolve(e.target.result);
+    req.onerror   = e => reject(e.target.error);
+  });
+}
+
+// ── Presets — IndexedDB (primary, durable) ──
+// Replaces the entire presets store with the current in-memory array.
+async function dbSavePresets() {
+  if (!db) return;
+  const tx    = db.transaction(STORE_PRESETS, 'readwrite');
+  const store = tx.objectStore(STORE_PRESETS);
+  await new Promise((res, rej) => {
+    const r = store.clear(); r.onsuccess = res; r.onerror = e => rej(e.target.error);
+  });
+  for (const pr of presets) {
+    await new Promise((res, rej) => {
+      const r = store.put({ id: pr.id, name: pr.name, phases: pr.phases });
+      r.onsuccess = res; r.onerror = e => rej(e.target.error);
+    });
+  }
+}
+
+// ── localStorage helpers ──
+function saveSettings() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      phases: phases.map(p => ({ name: p.name, seconds: p.seconds, color: p.color, playlist: p.playlist })),
+      alarmPreset: selPresetIdx,
+      hasAlarmFile: !!alarmFileURL,
+      alarmFileName: alarmFileName,
+      alarmVol: Math.round(avol * 100),
+      musicVol: Math.round(mvol * 100),
+      presets,
+      activePresetId,
+    }));
+  } catch(e) {}
+}
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch(e) { return null; }
+}
+
+// ═══════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════
+const COLORS = ['#8b7cf8','#34d399','#fbbf24','#f472b6','#38bdf8','#fb923c','#a3e635','#e879f9','#4ade80','#60a5fa'];
+
+// musicFiles: { id (uuid), name, blob, url, audio }
+// phase.playlist: array of music IDs (strings), not indices
+let musicFiles   = [];
+let phases       = [];  // { name, seconds, color, playlist: [id,...] }
+let phaseState   = [];  // { trackId, trackTime }  — per phase slot
+
+let selPresetIdx = 0;
+let alarmFileURL = null;
+let alarmFileName = '';
+let avol = 0.7;
+let mvol = 0.8;
+
+// Phase presets: [{ id, name, phases:[{name,seconds,color,playlist}] }]
+let presets = [];
+let activePresetId = null;
+
+// Inline editing state
+let editingPhaseIdx  = -1;
+let editingPresetId  = null;
+
+let curPhase = 0, timeLeft = 0, totalSec = 0;
+let running = false, pending = false, started = false;
+let interval = null, curAudio = null;
+let ghostAudio = null;       // silent looping audio — keeps audio session alive on no-music phases
+let _appPausing = false;     // true while OUR code is calling audio.pause(); false = external interruption
+let newPlaylist = []; // array of music IDs being built for new phase
+
+// ─── tiny UUID ───────────────────────────────────────
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+// ═══════════════════════════════════════════════════
+//  AUDIO PRESETS
+// ═══════════════════════════════════════════════════
+let actx = null;
+const GC = () => actx || (actx = new (window.AudioContext||window.webkitAudioContext)());
+const PRESETS = [
+  v=>{const c=GC(),t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type='sine';o.frequency.setValueAtTime(880,t);o.frequency.exponentialRampToValueAtTime(440,t+.8);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+1.2);o.start(t);o.stop(t+1.3);},
+  v=>{const c=GC(),t=c.currentTime;[0,.22,.44].forEach(d=>{const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type='sawtooth';o.frequency.value=440;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(v*.5,t+d+.05);g.gain.linearRampToValueAtTime(0,t+d+.16);o.start(t+d);o.stop(t+d+.2);});},
+  v=>{const c=GC(),t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type='sine';o.frequency.value=1760;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.start(t);o.stop(t+.6);},
+  v=>{const c=GC(),t=c.currentTime;[0,.28].forEach(d=>{const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type='square';o.frequency.value=660;g.gain.setValueAtTime(v*.35,t+d);g.gain.setValueAtTime(0,t+d+.17);o.start(t+d);o.stop(t+d+.2);});},
+  v=>{const c=GC(),t=c.currentTime;[523,659,784,1047].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type='sine';o.frequency.value=f;const s=t+i*.12;g.gain.setValueAtTime(v*.55,s);g.gain.exponentialRampToValueAtTime(.001,s+.7);o.start(s);o.stop(s+.8);});},
+];
+
+function doAlarm() {
+  if (selPresetIdx === 5 && alarmFileURL) {
+    const a = new Audio(alarmFileURL);
+    a.volume = avol;
+    a.play().catch(()=>{});
+  } else if (selPresetIdx < PRESETS.length) {
+    PRESETS[selPresetIdx](avol);
+  }
+}
+
+function selPreset(i) {
+  selPresetIdx = i;
+  document.querySelectorAll('.pset').forEach(b => b.classList.remove('on'));
+  document.querySelector(`[data-p="${i}"]`).classList.add('on');
+  document.getElementById('alarm-file-row').style.display = i === 5 ? 'block' : 'none';
+  saveSettings();
+}
+
+document.getElementById('au').addEventListener('change', async function(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  // Store in IndexedDB
+  const blob = f;
+  alarmFileName = f.name;
+  if (alarmFileURL) URL.revokeObjectURL(alarmFileURL);
+  alarmFileURL = URL.createObjectURL(blob);
+  document.getElementById('af-name').textContent = f.name;
+  await dbPut(STORE_ALARM, { id: 'alarm', name: f.name, blob });
+  saveSettings();
+});
+
+// ═══════════════════════════════════════════════════
+//  MUSIC
+// ═══════════════════════════════════════════════════
+document.getElementById('mu').addEventListener('change', async function(e) {
+  const files = Array.from(e.target.files);
+  for (const f of files) await addMusicFile(f);
+  this.value = '';
+});
+
+async function addMusicFile(file) {
+  const id   = uid();
+  const name = file.name.replace(/\.[^/.]+$/, '');
+  const blob = file;
+  await dbPut(STORE_MUSIC, { id, name, blob });
+  const url  = URL.createObjectURL(blob);
+  const audio = new Audio(url);
+  musicFiles.push({ id, name, blob, url, audio });
+  renderMusic();
+  renderChecklist();
+  saveSettings();
+}
+
+async function removeMusic(id) {
+  // Remove from IndexedDB
+  await dbDelete(STORE_MUSIC, id);
+  // Revoke URL
+  const m = musicFiles.find(x => x.id === id);
+  if (m) URL.revokeObjectURL(m.url);
+  musicFiles = musicFiles.filter(x => x.id !== id);
+  // Remove from all phase playlists
+  phases.forEach(p => { p.playlist = p.playlist.filter(x => x !== id); });
+  newPlaylist = newPlaylist.filter(x => x !== id);
+  renderMusic();
+  renderPhases();
+  renderChecklist();
+  renderNewTags();
+  saveSettings();
+}
+
+function musicById(id) {
+  return musicFiles.find(m => m.id === id);
+}
+
+function renderMusic() {
+  const el = document.getElementById('music-list');
+  if (!musicFiles.length) {
+    el.innerHTML = '<div class="empty"><span>🎵</span>Nenhuma música adicionada ainda.</div>';
+    return;
+  }
+  el.innerHTML = musicFiles.map(m => `
+    <div class="row">
+      <div class="row-main"><div class="row-name">${esc(m.name)}</div></div>
+      <button class="btn btn-del" onclick="removeMusic('${m.id}')">✕</button>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════
+//  NEW PHASE PLAYLIST — checklist
+// ═══════════════════════════════════════════════════
+
+// Renders the scrollable checkbox list of all music files
+function renderChecklist() {
+  const el = document.getElementById('np-checklist');
+  if (!musicFiles.length) {
+    el.innerHTML = '<span style="font-size:0.8rem;color:var(--t3);padding:8px 4px;display:block">Adicione músicas acima para selecionar aqui.</span>';
+    return;
+  }
+  el.innerHTML = musicFiles.map(m => {
+    const pos = newPlaylist.indexOf(m.id);
+    const checked = pos !== -1;
+    return `<label class="chk-item${checked ? ' checked' : ''}">
+      <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleTrack('${m.id}',this.checked)">
+      <span class="chk-name">${esc(m.name)}</span>
+      <span class="chk-order">${checked ? pos + 1 : ''}</span>
+    </label>`;
+  }).join('');
+}
+
+// Toggle a track in/out of the new-phase playlist
+function toggleTrack(id, checked) {
+  if (checked) {
+    if (!newPlaylist.includes(id)) newPlaylist.push(id);
+  } else {
+    newPlaylist = newPlaylist.filter(x => x !== id);
+  }
+  renderChecklist();  // re-render to update order badges
+  renderNewTags();
+}
+
+// Remove a track by tag click (also unchecks it)
+function removeNewTrack(i) {
+  newPlaylist.splice(i, 1);
+  renderChecklist();
+  renderNewTags();
+}
+
+function renderNewTags() {
+  const el    = document.getElementById('np-tags');
+  const count = document.getElementById('np-tags-count');
+  if (!newPlaylist.length) {
+    el.innerHTML    = '<span style="font-size:0.76rem;color:var(--t3)">Nenhuma música selecionada</span>';
+    count.textContent = '';
+    return;
+  }
+  count.textContent = '— ' + newPlaylist.length + ' selecionada' + (newPlaylist.length > 1 ? 's' : '');
+  el.innerHTML = newPlaylist.map((id, i) => {
+    const m = musicById(id);
+    return `<span class="tag"><span style="color:var(--accent);font-size:0.68rem;font-weight:700;margin-right:2px">${i+1}</span>${esc(m?.name||'?')}<button class="tag-rm" onclick="removeNewTrack(${i})">✕</button></span>`;
+  }).join('');
+}
+
+// kept as no-op so any remaining call doesn't crash
+function refreshSelects() {}
+
+// ═══════════════════════════════════════════════════
+//  PRESETS
+// ═══════════════════════════════════════════════════
+function savePreset() {
+  if (!phases.length) { alert('Adicione pelo menos uma fase antes de salvar!'); return; }
+  const input = document.getElementById('preset-name-input');
+  const name  = input.value.trim() || 'Predefinição ' + (presets.length + 1);
+  const id    = uid();
+  const snapshot = phases.map(p => ({ name: p.name, seconds: p.seconds, color: p.color, playlist: [...p.playlist] }));
+  presets.push({ id, name, phases: snapshot });
+  activePresetId = id;
+  input.value = '';
+  renderPresets();
+  saveSettings();
+  dbSavePresets().catch(() => {});
+}
+
+function loadPreset(id) {
+  const preset = presets.find(p => p.id === id);
+  if (!preset) return;
+  // Reset timer state
+  started = false;
+  running = false;
+  clearInterval(interval);
+  stopAudio();
+  // Load phases from preset
+  phases     = preset.phases.map(p => ({ ...p, playlist: [...p.playlist] }));
+  phaseState = phases.map(p => ({ trackId: p.playlist[0] || null, trackTime: 0 }));
+  activePresetId = id;
+  renderPhases();
+  renderPresets();
+  saveSettings();
+}
+
+function deletePreset(id) {
+  if (!confirm('Apagar esta predefinição?')) return;
+  presets = presets.filter(p => p.id !== id);
+  if (activePresetId === id) activePresetId = null;
+  renderPresets();
+  saveSettings();
+  dbSavePresets().catch(() => {});
+}
+
+function renderPresets() {
+  const el = document.getElementById('preset-list');
+  if (!presets.length) {
+    el.innerHTML = '<div class="empty" style="padding:14px"><span style="font-size:1.2rem">📂</span>Nenhuma predefinição salva ainda.</div>';
+    return;
+  }
+  el.innerHTML = presets.map(pr => {
+    const isActive  = pr.id === activePresetId;
+    const isEditing = pr.id === editingPresetId;
+    const summary   = pr.phases.map(p => p.name).join(' → ');
+    const dur       = pr.phases.reduce((s, p) => s + p.seconds, 0);
+    const durStr    = Math.round(dur / 60) + ' min total';
+
+    if (isEditing) {
+      return `
+      <div class="preset-row-item active" style="flex-direction:column;align-items:stretch;gap:10px">
+        <div style="font-size:0.72rem;color:var(--t3);font-weight:600;letter-spacing:.04em">RENOMEAR</div>
+        <div style="display:flex;gap:6px">
+          <input type="text" id="preset-edit-input" value="${esc(pr.name)}" maxlength="40" style="flex:1"
+            onkeydown="if(event.key==='Enter')saveRenamePreset('${pr.id}');if(event.key==='Escape')cancelEditPreset()">
+          <button class="btn btn-save" onclick="saveRenamePreset('${pr.id}')">Salvar</button>
+          <button class="btn btn-cancel" onclick="cancelEditPreset()">Cancelar</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-soft" style="font-size:0.77rem;padding:6px 12px" onclick="updatePresetPhases('${pr.id}')">
+            ↻ Atualizar com fases atuais
+          </button>
+        </div>
+      </div>`;
+    }
+
+    return `
+    <div class="preset-row-item${isActive ? ' active' : ''}">
+      <div class="preset-info">
+        <div class="preset-name">${esc(pr.name)}</div>
+        <div class="preset-meta">${esc(summary)} &nbsp;·&nbsp; ${durStr}</div>
+      </div>
+      ${isActive ? '<span class="active-badge">Ativa</span>' : ''}
+      <div class="preset-actions">
+        <button class="btn btn-soft" style="padding:6px 10px;font-size:0.78rem" onclick="loadPreset('${pr.id}')">Carregar</button>
+        <button class="btn btn-soft" style="padding:6px 10px;font-size:0.78rem" onclick="startEditPreset('${pr.id}')">✏</button>
+        <button class="btn btn-del" onclick="deletePreset('${pr.id}')">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Focus rename input if editing
+  if (editingPresetId) {
+    const inp = document.getElementById('preset-edit-input');
+    if (inp) { inp.focus(); inp.select(); }
+  }
+}
+
+function startEditPreset(id) {
+  editingPresetId = id;
+  renderPresets();
+}
+
+function cancelEditPreset() {
+  editingPresetId = null;
+  renderPresets();
+}
+
+function saveRenamePreset(id) {
+  const inp = document.getElementById('preset-edit-input');
+  const name = inp ? inp.value.trim() : '';
+  if (!name) return;
+  const pr = presets.find(p => p.id === id);
+  if (pr) pr.name = name;
+  editingPresetId = null;
+  renderPresets();
+  saveSettings();
+  dbSavePresets().catch(() => {});
+}
+
+function updatePresetPhases(id) {
+  if (!phases.length) { alert('Adicione pelo menos uma fase antes de atualizar!'); return; }
+  if (!confirm('Substituir as fases desta predefinição pelas fases atuais?')) return;
+  const pr = presets.find(p => p.id === id);
+  if (pr) {
+    pr.phases = phases.map(p => ({ name: p.name, seconds: p.seconds, color: p.color, playlist: [...p.playlist] }));
+    if (pr.id === activePresetId) activePresetId = id;
+  }
+  editingPresetId = null;
+  renderPresets();
+  saveSettings();
+  dbSavePresets().catch(() => {});
+}
+
+// ═══════════════════════════════════════════════════
+//  PHASES
+// ═══════════════════════════════════════════════════
+function addPhase() {
+  const name = document.getElementById('np-name').value.trim() || 'Fase ' + (phases.length + 1);
+  const mins = Math.max(1, parseInt(document.getElementById('np-min').value) || 25);
+  const color = COLORS[phases.length % COLORS.length];
+  phases.push({ name, seconds: mins * 60, color, playlist: [...newPlaylist] });
+  phaseState.push({ trackId: newPlaylist[0] || null, trackTime: 0 });
+  document.getElementById('np-name').value = '';
+  newPlaylist = [];
+  renderPhases();
+  renderChecklist();
+  renderNewTags();
+  saveSettings();
+}
+
+function removePhase(i) {
+  phases.splice(i, 1);
+  phaseState.splice(i, 1);
+  if (editingPhaseIdx === i) editingPhaseIdx = -1;
+  else if (editingPhaseIdx > i) editingPhaseIdx--;
+  renderPhases();
+  saveSettings();
+}
+
+function startEditPhase(i) {
+  editingPhaseIdx = i;
+  renderPhases();
+  // Focus name input
+  const inp = document.getElementById('ep-name-' + i);
+  if (inp) inp.focus();
+}
+
+function cancelEditPhase() {
+  editingPhaseIdx = -1;
+  renderPhases();
+}
+
+function saveEditPhase(i) {
+  const nameEl  = document.getElementById('ep-name-' + i);
+  const minEl   = document.getElementById('ep-min-'  + i);
+  const colorEl = document.querySelector('[data-ep-color].sel');
+  const name    = nameEl ? nameEl.value.trim() || phases[i].name : phases[i].name;
+  const mins    = minEl  ? Math.max(1, parseInt(minEl.value) || 1) : Math.round(phases[i].seconds / 60);
+  const color   = colorEl ? colorEl.dataset.epColor : phases[i].color;
+
+  // Gather checked music IDs
+  const checks  = document.querySelectorAll('[data-ep-music]:checked');
+  const playlist = Array.from(checks).map(c => c.dataset.epMusic);
+
+  phases[i] = { ...phases[i], name, seconds: mins * 60, color, playlist };
+  // Reset track position if playlist changed
+  phaseState[i].trackId   = playlist[0] || null;
+  phaseState[i].trackTime = 0;
+
+  editingPhaseIdx = -1;
+  renderPhases();
+  saveSettings();
+}
+
+function pickEpColor(el) {
+  document.querySelectorAll('[data-ep-color]').forEach(s => s.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+function renderPhases() {
+  const el = document.getElementById('phase-list');
+  if (!phases.length) {
+    el.innerHTML = '<div class="empty"><span>📋</span>Nenhuma fase — adicione abaixo.</div>';
+    return;
+  }
+  el.innerHTML = phases.map((p, i) => {
+    if (i === editingPhaseIdx) {
+      // Build color swatches
+      const swatches = COLORS.map(c => `
+        <div class="color-swatch${c === p.color ? ' sel' : ''}"
+             style="background:${c}" data-ep-color="${c}"
+             onclick="pickEpColor(this)" title="${c}"></div>`).join('');
+
+      // Build music checklist
+      const musicRows = musicFiles.length
+        ? musicFiles.map(m => {
+            const checked = p.playlist.includes(m.id) ? 'checked' : '';
+            const order   = p.playlist.indexOf(m.id);
+            return `
+            <label class="chk-item" style="padding:8px 12px;display:flex;align-items:center;gap:10px">
+              <input type="checkbox" data-ep-music="${m.id}" ${checked}
+                style="accent-color:var(--accent);width:15px;height:15px;flex-shrink:0">
+              ${order >= 0 ? `<span style="font-size:0.68rem;background:var(--accent);color:#fff;border-radius:4px;padding:1px 5px;font-weight:700">${order + 1}</span>` : ''}
+              <span style="font-size:0.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.name)}</span>
+            </label>`;
+          }).join('')
+        : '<div style="padding:10px 12px;font-size:0.8rem;color:var(--t3)">Nenhuma música carregada.</div>';
+
+      return `
+      <div class="phase-edit-form">
+        <div class="phase-edit-row">
+          <div class="fld" style="flex:2;min-width:140px">
+            <label>Nome</label>
+            <input type="text" id="ep-name-${i}" value="${esc(p.name)}" maxlength="30"
+              onkeydown="if(event.key==='Enter')saveEditPhase(${i});if(event.key==='Escape')cancelEditPhase()">
+          </div>
+          <div class="fld" style="max-width:90px">
+            <label>Minutos</label>
+            <input type="number" id="ep-min-${i}" value="${Math.round(p.seconds/60)}" min="1" max="999">
+          </div>
+        </div>
+        <div>
+          <div style="font-size:0.72rem;color:var(--t3);font-weight:600;letter-spacing:.04em;margin-bottom:6px">COR</div>
+          <div class="color-swatch-row">${swatches}</div>
+        </div>
+        <div>
+          <div style="font-size:0.72rem;color:var(--t3);font-weight:600;letter-spacing:.04em;margin-bottom:6px">PLAYLIST</div>
+          <div class="edit-music-list">${musicRows}</div>
+        </div>
+        <div class="edit-action-row">
+          <button class="btn btn-cancel" onclick="cancelEditPhase()">Cancelar</button>
+          <button class="btn btn-save" onclick="saveEditPhase(${i})">Salvar fase</button>
+        </div>
+      </div>`;
+    }
+
+    const pl = p.playlist.length
+      ? p.playlist.map(id => esc(musicById(id)?.name || '?')).join(' → ')
+      : '🔇 Sem música';
+    return `
+    <div class="row" draggable="true" data-i="${i}"
+         ondragstart="ds(event,${i})" ondragover="dv(event)" ondrop="dp(event,${i})">
+      <span style="color:var(--t3);cursor:grab;font-size:1rem">⠿</span>
+      <div class="dot" style="background:${p.color}"></div>
+      <div class="row-main">
+        <div class="row-name">${esc(p.name)}</div>
+        <div class="row-sub">${fmt(p.seconds)} &nbsp;·&nbsp; ${pl}</div>
+      </div>
+      <button class="btn btn-soft" style="padding:5px 10px;font-size:0.8rem" onclick="startEditPhase(${i})">✏</button>
+      <button class="btn btn-del" onclick="removePhase(${i})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+let dsrc = null;
+function ds(e, i) { dsrc = i; }
+function dv(e) { e.preventDefault(); }
+function dp(e, i) {
+  e.preventDefault();
+  if (dsrc === null || dsrc === i) return;
+  const [ph] = phases.splice(dsrc, 1); phases.splice(i, 0, ph);
+  const [ps] = phaseState.splice(dsrc, 1); phaseState.splice(i, 0, ps);
+  dsrc = null;
+  renderPhases();
+  saveSettings();
+}
+
+// ═══════════════════════════════════════════════════
+//  VIEW
+// ═══════════════════════════════════════════════════
+function gv(id) {
+  document.querySelectorAll('.view,#vt').forEach(v => v.classList.remove('on'));
+  document.querySelectorAll('.ntab').forEach(b => b.classList.remove('on'));
+  if (id === 'vc') {
+    document.getElementById('vc').classList.add('on');
+    document.querySelector('.ntab').classList.add('on');
+  } else {
+    document.getElementById('vt').classList.add('on');
+    document.getElementById('tab-go').classList.add('on');
+  }
+}
+
+function goTimer() {
+  if (!phases.length) { alert('Adicione pelo menos uma fase!'); return; }
+  if (!started) { curPhase = 0; started = true; loadPhase(0); }
+  gv('timer');
+}
+
+// ═══════════════════════════════════════════════════
+//  TIMER
+// ═══════════════════════════════════════════════════
+function loadPhase(idx) {
+  curPhase = idx % phases.length;
+  const p  = phases[curPhase];
+  const st = phaseState[curPhase];
+  totalSec = p.seconds;
+  timeLeft = p.seconds;
+  running = false; pending = false;
+  clearInterval(interval);
+
+  document.getElementById('t-name').textContent = p.name;
+  document.getElementById('t-name').style.color = p.color;
+  document.getElementById('rarc').style.stroke   = p.color;
+  document.getElementById('pbtn').textContent = '▶';
+  updDisplay(); updArc(); renderPips();
+
+  stopAudio();
+
+  if (p.playlist.length) {
+    // Resume saved track; if trackId is gone pick first
+    let savedId = st.trackId;
+    if (!p.playlist.includes(savedId)) { savedId = p.playlist[0]; st.trackId = savedId; st.trackTime = 0; }
+    const trackPos = p.playlist.indexOf(savedId);
+    const m = musicById(savedId);
+    if (m) {
+      curAudio = m.audio;
+      curAudio.volume = mvol;
+      curAudio.loop = false;
+      curAudio.currentTime = st.trackTime || 0;
+      curAudio.onended = nextTrack;
+      attachPauseHandler(curAudio);
+      updMbar(savedId, trackPos, p.playlist.length);
+    }
+  } else {
+    // No music — use the ghost audio so the audio session stays alive.
+    // This prevents the OS from throttling the timer and avoids all
+    // curAudio-null edge cases in play/pause/tick.
+    curAudio = ghostAudio;
+    curAudio.loop   = true;
+    curAudio.volume = 0;
+    curAudio.onended = null;
+    document.getElementById('mname').textContent = 'Sem música nesta fase';
+    document.getElementById('midx').textContent  = '—';
+    document.getElementById('mdisc').textContent = '🔇';
+    document.getElementById('mdisc').classList.remove('spin');
+  }
+}
+
+function nextTrack() {
+  const p  = phases[curPhase];
+  const st = phaseState[curPhase];
+  if (!p.playlist.length) return;
+  const curPos = p.playlist.indexOf(st.trackId);
+  const nextPos = (curPos + 1) % p.playlist.length;
+  const nextId  = p.playlist[nextPos];
+  st.trackId   = nextId;
+  st.trackTime = 0;
+  const m = musicById(nextId);
+  if (!m) return;
+  curAudio = m.audio;
+  curAudio.volume = mvol;
+  curAudio.currentTime = 0;
+  curAudio.loop = false;
+  curAudio.onended = nextTrack;
+  attachPauseHandler(curAudio);
+  if (running) curAudio.play().catch(() => {});
+  updMbar(nextId, nextPos, p.playlist.length);
+}
+
+function savePos() {
+  if (!curAudio) return;
+  phaseState[curPhase].trackTime = curAudio.currentTime;
+}
+
+// ── Session progress (survive page close mid-run) ──
+function saveSession() {
+  if (!started) return;
+  try {
+    localStorage.setItem(SS_KEY, JSON.stringify({
+      curPhase,
+      timeLeft,
+      phaseState: phaseState.map(s => ({ ...s })),
+      activePresetId,
+      ts: Date.now(),
+    }));
+  } catch(e) {}
+}
+
+function clearSession() {
+  try { localStorage.removeItem(SS_KEY); } catch(e) {}
+}
+
+function endSession() {
+  if (!confirm('Encerrar a sessão atual? O progresso salvo será apagado.')) return;
+  clearInterval(interval);
+  stopAudio();
+  clearSession();
+  // Reset timer state
+  started = false; running = false; pending = false;
+  curPhase = 0; timeLeft = 0; totalSec = 0; curAudio = null;
+  phaseState = phases.map(p => ({ trackId: p.playlist[0] || null, trackTime: 0 }));
+  document.getElementById('pbtn').textContent = '▶';
+  document.getElementById('overlay').classList.remove('on');
+  document.getElementById('session-resume-banner').style.display = 'none';
+  // Go back to config view
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+  document.getElementById('vc').classList.add('on');
+  document.querySelectorAll('.ntab').forEach(t => t.classList.remove('on'));
+  document.getElementById('tab-cfg').classList.add('on');
+}
+
+function updMbar(id, pos, total) {
+  const m = musicById(id);
+  if (!m) return;
+  document.getElementById('mname').textContent = m.name;
+  document.getElementById('midx').textContent  = 'Faixa ' + (pos + 1) + ' de ' + total;
+  document.getElementById('mdisc').textContent = '🎵';
+  // Update lock-screen / headphone metadata
+  if ('mediaSession' in navigator) {
+    const phase = phases[curPhase];
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title:  m.name,
+      artist: phase ? phase.name : 'Pomodoro',
+      album:  'Pomodoro',
+    });
+  }
+}
+
+// ── Media Session API — headphone / lock-screen controls ──
+function setupMediaSession() {
+  if (!('mediaSession' in navigator)) return;
+  navigator.mediaSession.setActionHandler('play',          () => { if (!running) togglePlay(); });
+  navigator.mediaSession.setActionHandler('pause',         () => { if (running)  togglePlay(); });
+  navigator.mediaSession.setActionHandler('stop',          () => { if (running)  pause(); });
+  navigator.mediaSession.setActionHandler('nexttrack',     () => skipPhase());
+  navigator.mediaSession.setActionHandler('previoustrack', () => resetPhase());
+  navigator.mediaSession.setActionHandler('seekbackward',  null);
+  navigator.mediaSession.setActionHandler('seekforward',   null);
+}
+
+function togglePlay() { running ? pause() : play(); }
+
+function play() {
+  running = true;
+  _appPausing = false;
+  document.getElementById('pbtn').textContent = '⏸';
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+  if (curAudio) {
+    const isGhost = curAudio === ghostAudio;
+    if (isGhost) {
+      curAudio.volume = 0;
+    } else {
+      // Re-apply saved seek position — audio may not have been seekable at restore time
+      const saved = phaseState[curPhase]?.trackTime || 0;
+      if (saved > 0.5 && Math.abs(curAudio.currentTime - saved) > 1) {
+        curAudio.currentTime = saved;
+      }
+      curAudio.volume = mvol;
+      document.getElementById('mdisc').classList.add('spin');
+    }
+    curAudio.play().catch(() => {});
+  }
+  interval = setInterval(tick, 1000);
+}
+
+function pause() {
+  running = false; clearInterval(interval);
+  document.getElementById('pbtn').textContent = '▶';
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+  if (curAudio) {
+    const isGhost = curAudio === ghostAudio;
+    if (!isGhost) savePos();
+    _appPausing = true;
+    curAudio.pause();
+    _appPausing = false;
+    if (!isGhost) document.getElementById('mdisc').classList.remove('spin');
+  }
+  saveSession();
+}
+
+function tick() {
+  if (timeLeft <= 0) { phaseEnd(); return; }
+  timeLeft--;
+
+  // Save current track position every tick so session restore is accurate.
+  // Do NOT auto-restart paused audio here — if it paused externally the user
+  // chose to listen to something else and we must keep the timer going without
+  // stomping on whatever audio the OS handed focus to.
+  if (curAudio && curAudio !== ghostAudio) {
+    phaseState[curPhase].trackTime = curAudio.currentTime;
+  }
+
+  updDisplay(); updArc();
+  saveSession();
+}
+
+function phaseEnd() {
+  clearInterval(interval); running = false; savePos(); doAlarm();
+  const ni = (curPhase + 1) % phases.length;
+  document.getElementById('ov-from').textContent = phases[curPhase].name + ' encerrado';
+  document.getElementById('ov-to').textContent   = phases[ni].name;
+  document.getElementById('overlay').classList.add('on');
+  pending = true;
+}
+
+function doConfirm() {
+  if (!pending) return;
+  pending = false;
+  document.getElementById('overlay').classList.remove('on');
+  stopAudio();
+  loadPhase((curPhase + 1) % phases.length);
+  play();
+  saveSession();
+}
+
+function skipPhase() {
+  if (!confirm('Pular para a próxima fase?')) return;
+  clearInterval(interval); savePos(); stopAudio();
+  document.getElementById('overlay').classList.remove('on');
+  pending = false;
+  loadPhase((curPhase + 1) % phases.length);
+}
+
+function resetPhase() {
+  clearInterval(interval); running = false;
+  timeLeft = totalSec;
+  document.getElementById('pbtn').textContent = '▶';
+  updDisplay(); updArc();
+  if (curAudio) {
+    curAudio.pause(); curAudio.currentTime = 0;
+    phaseState[curPhase].trackTime = 0;
+    document.getElementById('mdisc').classList.remove('spin');
+  }
+}
+
+// ── Ghost audio — silent 1-sample WAV loop that keeps the audio session alive ──
+function makeGhostAudio() {
+  // Minimal valid WAV: mono, 44100 Hz, 16-bit, 1 silent sample
+  const a = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
+  a.loop   = true;
+  a.volume = 0;
+  return a;
+}
+
+// Attach an external-interruption detector to a real music audio element.
+// If audio pauses without our code triggering it while the timer is running,
+// we keep the timer going and leave the music paused — no auto-restart.
+function attachPauseHandler(audio) {
+  audio.addEventListener('pause', function() {
+    if (!_appPausing && running && audio === curAudio) {
+      // External interruption (e.g. another app took audio focus).
+      // Timer keeps running — just update the disc UI.
+      document.getElementById('mdisc').classList.remove('spin');
+    }
+  });
+}
+
+function stopAudio() {
+  if (curAudio) {
+    _appPausing = true;
+    curAudio.pause();
+    _appPausing = false;
+    if (curAudio !== ghostAudio) curAudio.onended = null;
+    curAudio = null;
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  DISPLAY
+// ═══════════════════════════════════════════════════
+function updDisplay() {
+  const m = Math.floor(timeLeft / 60), s = timeLeft % 60;
+  document.getElementById('tdig').textContent = pad(m) + ':' + pad(s);
+  const tm = Math.floor(totalSec / 60), ts = totalSec % 60;
+  document.getElementById('tof').textContent = 'de ' + pad(tm) + ':' + pad(ts);
+}
+function updArc() {
+  const r = 104, circ = 2 * Math.PI * r;
+  const prog = totalSec > 0 ? timeLeft / totalSec : 1;
+  const arc  = document.getElementById('rarc');
+  arc.setAttribute('stroke-dasharray',  circ.toFixed(2));
+  arc.setAttribute('stroke-dashoffset', (circ * (1 - prog)).toFixed(2));
+}
+function renderPips() {
+  document.getElementById('pips').innerHTML = phases.map((p, i) => `
+    <div class="pip" style="background:${i < curPhase ? p.color+'66' : i === curPhase ? p.color : ''}"></div>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════════
+function fmt(s) { const m = Math.floor(s / 60); return s % 60 ? m + ':' + (s % 60 + '').padStart(2, '0') + ' min' : m + ' min'; }
+function pad(n) { return String(n).padStart(2, '0'); }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ═══════════════════════════════════════════════════
+//  INIT — open DB, restore everything, then show app
+// ═══════════════════════════════════════════════════
+async function init() {
+  setupMediaSession();
+  ghostAudio = makeGhostAudio();
+  db = await openDB();
+
+  // 1. Load music files from IndexedDB
+  const records = await dbGetAll(STORE_MUSIC);
+  for (const rec of records) {
+    const url   = URL.createObjectURL(rec.blob);
+    const audio = new Audio(url);
+    musicFiles.push({ id: rec.id, name: rec.name, blob: rec.blob, url, audio });
+  }
+
+  // 2. Load alarm file from IndexedDB
+  const alarmRec = await dbGet(STORE_ALARM, 'alarm');
+  if (alarmRec) {
+    alarmFileURL  = URL.createObjectURL(alarmRec.blob);
+    alarmFileName = alarmRec.name;
+    document.getElementById('af-name').textContent = alarmRec.name;
+  }
+
+  // 3. Restore settings from localStorage
+  const s = loadSettings();
+  if (s) {
+    if (s.alarmVol  != null) { avol = s.alarmVol / 100;  document.getElementById('avol').value = s.alarmVol;  document.getElementById('avv').textContent  = s.alarmVol + '%'; }
+    if (s.musicVol  != null) { mvol = s.musicVol / 100;  document.getElementById('mvol').value = s.musicVol; }
+    if (s.alarmPreset != null) selPreset(s.alarmPreset);
+
+    if (Array.isArray(s.phases)) {
+      for (const p of s.phases) {
+        const playlist = (p.playlist || []).filter(id => musicFiles.some(m => m.id === id));
+        phases.push({ name: p.name, seconds: p.seconds, color: p.color, playlist });
+        phaseState.push({ trackId: playlist[0] || null, trackTime: 0 });
+      }
+    }
+
+    // activePresetId from localStorage (may be overridden by IndexedDB load below)
+    if (s.activePresetId) activePresetId = s.activePresetId;
+
+    // Restore presets from localStorage as fallback — only if IndexedDB is empty.
+    // (Primary load from IndexedDB happens just below.)
+    if (Array.isArray(s.presets) && s.presets.length) {
+      presets = s.presets.map(pr => ({
+        ...pr,
+        phases: pr.phases.map(p => ({
+          ...p,
+          playlist: (p.playlist || []).filter(id => musicFiles.some(m => m.id === id)),
+        })),
+      }));
+    }
+  }
+
+  // 3b. Load presets from IndexedDB (authoritative — survives localStorage clears)
+  try {
+    const dbPresets = await dbGetAll(STORE_PRESETS);
+    if (dbPresets && dbPresets.length) {
+      // IndexedDB has data — use it (overrides any localStorage data above)
+      presets = dbPresets.map(pr => ({
+        ...pr,
+        phases: (pr.phases || []).map(p => ({
+          ...p,
+          playlist: (p.playlist || []).filter(id => musicFiles.some(m => m.id === id)),
+        })),
+      }));
+    } else if (presets.length) {
+      // IndexedDB is empty but localStorage had data — migrate it to IndexedDB now
+      await dbSavePresets();
+    }
+  } catch(e) {
+    // IndexedDB unavailable — keep whatever came from localStorage
+  }
+
+  // 4. Render UI
+  renderPresets();
+  renderPhases();
+  renderMusic();
+  renderChecklist();
+  renderNewTags();
+
+  // 5. Restore in-progress session (if exists and phases match)
+  let sessionRestored = false;
+  try {
+    const rawSess = localStorage.getItem(SS_KEY);
+    if (rawSess && phases.length) {
+      const sess = JSON.parse(rawSess);
+      // Only restore if phase index is valid and we have matching phase count
+      if (
+        typeof sess.curPhase === 'number' &&
+        sess.curPhase < phases.length &&
+        typeof sess.timeLeft === 'number' &&
+        Array.isArray(sess.phaseState) &&
+        sess.phaseState.length === phases.length
+      ) {
+        curPhase   = sess.curPhase;
+        timeLeft   = sess.timeLeft;
+        totalSec   = phases[curPhase].seconds;
+        phaseState = sess.phaseState;
+        if (sess.activePresetId) activePresetId = sess.activePresetId;
+        started = true;
+
+        // Switch to timer view
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+        document.getElementById('vt').classList.add('on');
+        document.querySelectorAll('.ntab').forEach(t => t.classList.remove('on'));
+        document.getElementById('tab-go').classList.add('on');
+
+        // Render timer in paused state
+        updDisplay(); updArc(); renderPips();
+        // Load music at saved position (paused)
+        await loadPhaseAudio(curPhase);
+        document.getElementById('pbtn').textContent = '▶';
+        document.getElementById('session-resume-banner').style.display = 'block';
+        sessionRestored = true;
+      }
+    }
+  } catch(e) {}
+
+  // 6. Hide loading screen
+  document.getElementById('loading').classList.add('hide');
+}
+
+// Load audio for a phase without auto-playing (used for session restore)
+async function loadPhaseAudio(idx) {
+  const p = phases[idx];
+  if (!p) return;
+
+  if (!p.playlist.length) {
+    // No music — set ghost audio so the session stays consistent
+    curAudio = ghostAudio;
+    curAudio.loop   = true;
+    curAudio.volume = 0;
+    curAudio.onended = null;
+    document.getElementById('mname').textContent = 'Sem música nesta fase';
+    document.getElementById('midx').textContent  = '—';
+    document.getElementById('mdisc').textContent = '🔇';
+    document.getElementById('mdisc').classList.remove('spin');
+    return;
+  }
+
+  const st = phaseState[idx];
+  let trackId = st.trackId || p.playlist[0];
+  if (!p.playlist.includes(trackId)) { trackId = p.playlist[0]; st.trackId = trackId; st.trackTime = 0; }
+  const m = musicById(trackId);
+  if (!m) return;
+
+  curAudio = m.audio;
+  curAudio.volume = mvol;
+  curAudio.loop   = false;
+  curAudio.onended = nextTrack;
+  attachPauseHandler(curAudio);
+
+  const seekTo = st.trackTime || 0;
+  if (seekTo > 0.5) {
+    // Try immediate seek; if audio isn't seekable yet, retry on canplay
+    const trySeek = () => { curAudio.currentTime = seekTo; };
+    if (curAudio.readyState >= 1) {   // HAVE_METADATA or better
+      trySeek();
+    } else {
+      curAudio.addEventListener('loadedmetadata', trySeek, { once: true });
+    }
+    // Belt-and-suspenders: also re-apply in canplay in case seek was ignored
+    curAudio.addEventListener('canplay', function onCanPlay() {
+      curAudio.removeEventListener('canplay', onCanPlay);
+      if (Math.abs(curAudio.currentTime - seekTo) > 1) curAudio.currentTime = seekTo;
+    });
+  }
+
+  const pos = p.playlist.indexOf(trackId);
+  updMbar(trackId, Math.max(0, pos), p.playlist.length);
+}
+
+init().catch(err => {
+  console.error('Init error:', err);
+  document.getElementById('loading').classList.add('hide');
+});
+</script>
+</body>
+</html>
